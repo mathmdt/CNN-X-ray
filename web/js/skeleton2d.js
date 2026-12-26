@@ -31,9 +31,10 @@ export class Skeleton2D {
    * skull3d : true si le crâne 3D est affiché (on ne dessine pas le crâne 2D).
    * Renvoie { draws: [{ name, A, gain }], fleshHands: [points…], skullBase }.
    */
-  build(hands, body, { skull3d = false, skull3dBase = null } = {}) {
+  build(hands, body, { skull3d = false, skull3dBase = null, hands3d = false } = {}) {
     this.draws = [];
     this.skull3d = skull3d;
+    this.hands3d = hands3d; // mains 3D affichées : on ne dessine que l'avant-bras en 2D
     this.skull3dBase = skull3dBase;
     let rest = hands;
     let skullBase = null;
@@ -67,7 +68,7 @@ export class Skeleton2D {
     this._paste3(name, across, mul(d, 1 / this.lengths[name]), a2, gain);
   }
 
-  _hand(P, elbow) {
+  _hand(P, elbow, fingers = !this.hands3d) {
     let s = norm(sub(P[9], P[0]));
     s = Math.max(s, norm(sub(P[5], P[17])) * 1.25);
     if (s < 8) return;
@@ -81,6 +82,7 @@ export class Skeleton2D {
     const wrist = add(P[0], mul(axis, 6 * mm));
     this._bone("radius", sub(add(elbow, mul(perp, 11 * mm)), mul(axis, 14 * mm)), add(wrist, mul(perp, 11 * mm)), mm);
     this._bone("ulna", sub(sub(elbow, mul(perp, 9 * mm)), mul(axis, 2 * mm)), sub(wrist, mul(perp, 15 * mm)), mm);
+    if (!fingers) return;
 
     let across = mul(sub(P[5], P[17]), 1 / 62);
     if (norm(across) < 0.35 * mm) across = mul(perp, 0.35 * mm);
@@ -200,7 +202,7 @@ export class Skeleton2D {
       } else if (V[wr] > 0.6 && body.inside(P[pk]) && body.inside(P[ix])) {
         let tip = sub(mid(P[pk], P[ix]), P[wr]);
         if (norm(tip) < 1) tip = sub(P[wr], P[el]);
-        this._hand(this._defaultHand(P[wr], tip, sub(P[ix], P[pk]), mm), P[el]);
+        this._hand(this._defaultHand(P[wr], tip, sub(P[ix], P[pk]), mm), P[el], true); // main estimée : pas de 3D
       }
     }
 

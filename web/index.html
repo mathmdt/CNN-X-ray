@@ -15,45 +15,52 @@
   </script>
 </head>
 <body>
+  <!-- Icônes réutilisées (aucun texte à l'écran : chaque bouton a un nom pour les lecteurs d'écran et une infobulle) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-frame" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1.5" /><path d="M8 9h8v6H8z" opacity=".55" /></symbol>
+    <symbol id="i-clear" viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M8 8l8 8M16 8l-8 8" /></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6 7-2.5 0-4-1.4-5.2-3.4L4 13.5a1.5 1.5 0 0 1 2.6-1.4L8 14" /></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6M7 14.5l1 .6M17 14.5l-1 .6M12 10v1" /></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5M9 9l-3-3M15 9l3-3M9 15l-3 3M15 15l3 3" /></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8v.5" /></symbol>
+    <symbol id="i-pinch" viewBox="0 0 48 48"><path d="M6 16V6h10M42 32v10H32" /><circle cx="6" cy="6" r="2.6" class="dot" /><circle cx="42" cy="42" r="2.6" class="dot" /></symbol>
+  </svg>
+
   <main id="stage">
     <canvas id="gl"></canvas>
     <canvas id="hud"></canvas>
-    <p id="hint" hidden>Pince pouce + index avec tes <b>deux mains</b> et écarte-les pour tracer ton cadre</p>
+    <div id="hint" hidden role="img" aria-label="Pince pouce et index avec tes deux mains et écarte-les pour tracer un cadre ; recommence pour en ajouter">
+      <svg width="46" height="46"><use href="#i-pinch" /></svg>
+    </div>
   </main>
 
-  <header id="brand">
-    <h1>CNN-X-ray</h1>
-    <p>Radiographie en direct · tout se passe dans ton navigateur</p>
-  </header>
-
-  <nav id="toolbar" aria-label="Réglages" hidden>
+  <nav id="toolbar" class="metal" aria-label="Réglages" hidden>
     <div class="group" role="radiogroup" aria-label="Palette" id="palettes"></div>
     <span class="sep"></span>
-    <button class="chip" id="full" aria-pressed="false" title="L'effet sur toute l'image">Tout l'écran</button>
-    <button class="chip" id="clear" title="Supprimer le cadre">Effacer le cadre</button>
+    <button class="icon" id="full" aria-pressed="false" aria-label="Effet sur tout l'écran" title="Tout l'écran (f)"><svg><use href="#i-full" /></svg></button>
+    <button class="icon" id="clear" aria-label="Effacer tous les cadres" title="Effacer tous les cadres (Échap : le dernier)"><svg><use href="#i-clear" /></svg></button>
     <span class="sep"></span>
-    <button class="chip" id="gestures" aria-pressed="true" title="✌️ palette · ✊ coupe · 🖐 rallume">Gestes</button>
-    <button class="chip" id="debug" aria-pressed="false" title="Points de la main et mesures">Mesures</button>
-    <button class="icon" id="fs" title="Plein écran" aria-label="Plein écran">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-    </button>
+    <button class="icon" id="gestures" aria-pressed="true" aria-label="Gestes" title="Gestes : ✌️ palette · ✊ coupe · 🖐 rallume"><svg><use href="#i-hand" /></svg></button>
+    <button class="icon" id="debug" aria-pressed="false" aria-label="Mesures" title="Mesures (d)"><svg><use href="#i-gauge" /></svg></button>
+    <button class="icon" id="fs" aria-label="Plein écran" title="Plein écran"><svg><use href="#i-expand" /></svg></button>
   </nav>
 
   <section id="start">
-    <div class="card">
-      <h2>Passe aux rayons X</h2>
-      <p>Trace un cadre avec tes deux mains : tout ce qui passe dedans s'affiche en radiographie.</p>
-      <button id="go" disabled>Chargement…</button>
-      <p class="small" id="status">Chargement des modèles…</p>
-      <p class="small">Aucune image ne quitte ton appareil : la détection et ton CNN de gestes tournent ici, dans le navigateur.</p>
-    </div>
+    <button id="go" class="lens" disabled aria-label="Chargement" title="Chargement…">
+      <span class="ring" aria-hidden="true"></span>
+      <span class="core" aria-hidden="true"><svg><use href="#i-frame" /></svg></span>
+    </button>
+    <p id="status" class="sr-only" aria-live="polite">Chargement des modèles…</p>
   </section>
 
-  <footer id="credits">
-    Crâne : <a href="https://3d.nih.gov/entries/3DPX-020591" target="_blank" rel="noopener">Visible Human Male, NIH 3D</a>
-    (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY</a>), allégé ·
-    Gestes : CNN entraîné sur <a href="https://github.com/hukenovs/hagrid" target="_blank" rel="noopener">HaGRID</a> ·
-    Détection : MediaPipe · Le squelette est une illustration, pas une vraie radio.
+  <button id="info" class="icon metal" aria-label="Crédits" aria-expanded="false" aria-controls="credits" title="Crédits"><svg><use href="#i-info" /></svg></button>
+  <footer id="credits" class="metal" hidden>
+    Crâne : <a href="https://3d.nih.gov/entries/3DPX-020591" target="_blank" rel="noopener">Skull and Eyes – Visible Human Male, NIH 3D</a>
+    (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), simplifié.<br>
+    Main : <a href="https://3d.nih.gov/entries/3DPX-016815" target="_blank" rel="noopener">Wrist Bones Full Hand, My Segmenter, NIH 3D</a> (CC BY 4.0), découpée os par os et simplifiée.<br>
+    Gestes : CNN entraîné sur <a href="https://github.com/hukenovs/hagrid" target="_blank" rel="noopener">HaGRID</a> · Détection : MediaPipe.<br>
+    Tout tourne dans ton navigateur : aucune image ne quitte ton appareil. Le squelette est une illustration, pas une vraie radio.
   </footer>
 
   <script type="module" src="js/main.js"></script>

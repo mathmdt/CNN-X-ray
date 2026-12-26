@@ -1,0 +1,494 @@
+{
+ "source": "NIH 3D 3DPX-016815, Wrist Bones Full Hand, My Segmenter, CC BY",
+ "units": "mm",
+ "origin": "poignet (point 0 de MediaPipe)",
+ "vertices": 17353,
+ "indices": 104496,
+ "joints": {
+  "0": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "1": [
+   -28.052,
+   -22.195,
+   9.17
+  ],
+  "2": [
+   -50.586,
+   -50.787,
+   43.68
+  ],
+  "3": [
+   -57.975,
+   -66.211,
+   70.033
+  ],
+  "4": [
+   -64.862,
+   -79.332,
+   88.077
+  ],
+  "5": [
+   -37.813,
+   -47.597,
+   79.249
+  ],
+  "6": [
+   -46.032,
+   -67.952,
+   115.158
+  ],
+  "7": [
+   -49.025,
+   -91.152,
+   125.45
+  ],
+  "8": [
+   -51.634,
+   -107.3,
+   131.665
+  ],
+  "9": [
+   -14.268,
+   -45.575,
+   82.185
+  ],
+  "10": [
+   -18.823,
+   -66.481,
+   123.66
+  ],
+  "11": [
+   -20.262,
+   -96.438,
+   134.807
+  ],
+  "12": [
+   -20.829,
+   -114.956,
+   142.491
+  ],
+  "13": [
+   5.918,
+   -42.534,
+   79.403
+  ],
+  "14": [
+   2.793,
+   -62.41,
+   117.088
+  ],
+  "15": [
+   2.071,
+   -93.009,
+   125.449
+  ],
+  "16": [
+   0.144,
+   -111.562,
+   129.84
+  ],
+  "17": [
+   24.625,
+   -36.602,
+   72.847
+  ],
+  "18": [
+   30.445,
+   -52.068,
+   101.908
+  ],
+  "19": [
+   33.193,
+   -70.463,
+   110.286
+  ],
+  "20": [
+   33.277,
+   -88.14,
+   116.358
+  ]
+ },
+ "bones": [
+  {
+   "name": "carpal",
+   "start": null,
+   "end": null,
+   "prox": [
+    -14.199,
+    -22.454,
+    0.56
+   ],
+   "vertex": 0,
+   "vertices": 523,
+   "index": 0,
+   "indices": 3150
+  },
+  {
+   "name": "carpal",
+   "start": null,
+   "end": null,
+   "prox": [
+    -11.634,
+    -17.169,
+    13.824
+   ],
+   "vertex": 523,
+   "vertices": 352,
+   "index": 3150,
+   "indices": 2100
+  },
+  {
+   "name": "carpal",
+   "start": null,
+   "end": null,
+   "prox": [
+    -6.612,
+    9.251,
+    9.425
+   ],
+   "vertex": 875,
+   "vertices": 613,
+   "index": 5250,
+   "indices": 3678
+  },
+  {
+   "name": "carpal",
+   "start": null,
+   "end": null,
+   "prox": [
+    -2.145,
+    -1.979,
+    6.202
+   ],
+   "vertex": 1488,
+   "vertices": 635,
+   "index": 8928,
+   "indices": 3828
+  },
+  {
+   "name": "carpal",
+   "start": null,
+   "end": null,
+   "prox": [
+    0.237,
+    -4.852,
+    -0.47
+   ],
+   "vertex": 2123,
+   "vertices": 403,
+   "index": 12756,
+   "indices": 2412
+  },
+  {
+   "name": "carpal",
+   "start": null,
+   "end": null,
+   "prox": [
+    5.308,
+    2.409,
+    21.864
+   ],
+   "vertex": 2526,
+   "vertices": 650,
+   "index": 15168,
+   "indices": 3900
+  },
+  {
+   "name": "carpal",
+   "start": null,
+   "end": null,
+   "prox": [
+    10.986,
+    5.064,
+    10.8
+   ],
+   "vertex": 3176,
+   "vertices": 347,
+   "index": 19068,
+   "indices": 2082
+  },
+  {
+   "name": "carpal",
+   "start": null,
+   "end": null,
+   "prox": [
+    18.271,
+    -15.694,
+    3.387
+   ],
+   "vertex": 3523,
+   "vertices": 265,
+   "index": 21150,
+   "indices": 1608
+  },
+  {
+   "name": "thumb_metacarpal",
+   "start": 1,
+   "end": 2,
+   "prox": [
+    -28.052,
+    -22.195,
+    9.17
+   ],
+   "vertex": 3788,
+   "vertices": 1327,
+   "index": 22758,
+   "indices": 7992
+  },
+  {
+   "name": "thumb_proximal",
+   "start": 2,
+   "end": 3,
+   "prox": [
+    -49.955,
+    -50.925,
+    44.062
+   ],
+   "vertex": 5115,
+   "vertices": 712,
+   "index": 30750,
+   "indices": 4302
+  },
+  {
+   "name": "thumb_distal",
+   "start": 3,
+   "end": 4,
+   "prox": [
+    -56.13,
+    -66.424,
+    69.039
+   ],
+   "vertex": 5827,
+   "vertices": 416,
+   "index": 35052,
+   "indices": 2532
+  },
+  {
+   "name": "index_metacarpal",
+   "start": null,
+   "end": 5,
+   "prox": [
+    -17.989,
+    -10.043,
+    22.486
+   ],
+   "vertex": 6243,
+   "vertices": 1663,
+   "index": 37584,
+   "indices": 10014
+  },
+  {
+   "name": "index_proximal",
+   "start": 5,
+   "end": 6,
+   "prox": [
+    -37.759,
+    -48.194,
+    79.345
+   ],
+   "vertex": 7906,
+   "vertices": 851,
+   "index": 47598,
+   "indices": 5118
+  },
+  {
+   "name": "index_middle",
+   "start": 6,
+   "end": 7,
+   "prox": [
+    -46.287,
+    -68.918,
+    114.116
+   ],
+   "vertex": 8757,
+   "vertices": 396,
+   "index": 52716,
+   "indices": 2388
+  },
+  {
+   "name": "index_distal",
+   "start": 7,
+   "end": 8,
+   "prox": [
+    -49.369,
+    -91.401,
+    125.254
+   ],
+   "vertex": 9153,
+   "vertices": 202,
+   "index": 55104,
+   "indices": 1218
+  },
+  {
+   "name": "middle_metacarpal",
+   "start": null,
+   "end": 9,
+   "prox": [
+    -7.429,
+    -6.392,
+    27.627
+   ],
+   "vertex": 9355,
+   "vertices": 1504,
+   "index": 56322,
+   "indices": 9090
+  },
+  {
+   "name": "middle_proximal",
+   "start": 9,
+   "end": 10,
+   "prox": [
+    -14.859,
+    -45.647,
+    82.282
+   ],
+   "vertex": 10859,
+   "vertices": 983,
+   "index": 65412,
+   "indices": 5910
+  },
+  {
+   "name": "middle_middle",
+   "start": 10,
+   "end": 11,
+   "prox": [
+    -19.09,
+    -67.91,
+    122.854
+   ],
+   "vertex": 11842,
+   "vertices": 545,
+   "index": 71322,
+   "indices": 3288
+  },
+  {
+   "name": "middle_distal",
+   "start": 11,
+   "end": 12,
+   "prox": [
+    -20.525,
+    -96.621,
+    134.552
+   ],
+   "vertex": 12387,
+   "vertices": 250,
+   "index": 74610,
+   "indices": 1500
+  },
+  {
+   "name": "ring_metacarpal",
+   "start": null,
+   "end": 13,
+   "prox": [
+    4.809,
+    -8.219,
+    30.779
+   ],
+   "vertex": 12637,
+   "vertices": 1117,
+   "index": 76110,
+   "indices": 6714
+  },
+  {
+   "name": "ring_proximal",
+   "start": 13,
+   "end": 14,
+   "prox": [
+    5.544,
+    -42.635,
+    79.506
+   ],
+   "vertex": 13754,
+   "vertices": 818,
+   "index": 82824,
+   "indices": 4926
+  },
+  {
+   "name": "ring_middle",
+   "start": 14,
+   "end": 15,
+   "prox": [
+    3.133,
+    -63.908,
+    116.112
+   ],
+   "vertex": 14572,
+   "vertices": 473,
+   "index": 87750,
+   "indices": 2850
+  },
+  {
+   "name": "ring_distal",
+   "start": 15,
+   "end": 16,
+   "prox": [
+    1.978,
+    -93.164,
+    125.27
+   ],
+   "vertex": 15045,
+   "vertices": 229,
+   "index": 90600,
+   "indices": 1380
+  },
+  {
+   "name": "little_metacarpal",
+   "start": null,
+   "end": 17,
+   "prox": [
+    16.36,
+    -10.721,
+    26.915
+   ],
+   "vertex": 15274,
+   "vertices": 1038,
+   "index": 91980,
+   "indices": 6264
+  },
+  {
+   "name": "little_proximal",
+   "start": 17,
+   "end": 18,
+   "prox": [
+    24.758,
+    -37.506,
+    72.604
+   ],
+   "vertex": 16312,
+   "vertices": 568,
+   "index": 98244,
+   "indices": 3420
+  },
+  {
+   "name": "little_middle",
+   "start": 18,
+   "end": 19,
+   "prox": [
+    30.604,
+    -53.486,
+    101.104
+   ],
+   "vertex": 16880,
+   "vertices": 294,
+   "index": 101664,
+   "indices": 1758
+  },
+  {
+   "name": "little_distal",
+   "start": 19,
+   "end": 20,
+   "prox": [
+    32.972,
+    -70.498,
+    110.385
+   ],
+   "vertex": 17174,
+   "vertices": 179,
+   "index": 103422,
+   "indices": 1074
+  }
+ ]
+}

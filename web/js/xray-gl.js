@@ -17,9 +17,14 @@ const QUAD_VERT = /* glsl */ `
 
 const COMPOSITE = /* glsl */ `
   uniform sampler2D tVideo, tFlesh, tBones, tSkull, tLut;
-  uniform vec4 uRect;      // cadre en coordonnées de texture : u0, v0, u1, v1
+  #define MAX_FRAMES 8
+  uniform vec4 uRects[MAX_FRAMES]; // cadres en coordonnées de texture : u0, v0, u1, v1
+  uniform float uSizes[MAX_FRAMES]; // plus grand côté de chaque cadre, en pixels
+  uniform int uCount;
   uniform vec2 uRes;       // taille de l'image en pixels
-  uniform float uAlpha, uTime, uSize, uSkull;
+  uniform float uAlpha, uTime, uSkull;
+  uniform float uFlesh;    // 0 = squelette seul, 1 = avec la silhouette de chair
+  uniform float uVeil;     // opacité du voile noir du cadre (0 = vidéo intacte, 1 = noir)
   varying vec2 vUv;
 
   // Flou gaussien approché : 9 lectures (1-2-1) dans le niveau de mipmap adapté.
@@ -39,13 +44,22 @@ const COMPOSITE = /* glsl */ `
 
   void main() {
     vec3 video = texture2D(tVideo, vec2(1.0 - vUv.x, vUv.y)).rgb;   // miroir
-    bool inside = all(greaterThanEqual(vUv, uRect.xy)) && all(lessThanEqual(vUv, uRect.zw));
-    if (!inside || uAlpha <= 0.0) { gl_FragColor = vec4(video, 1.0); return; }
+    // Dans quel cadre est ce pixel ? (le dernier tracé passe devant)
+    float uSize = 0.0;
+    for (int i = 0; i < MAX_FRAMES; i++) {
+      if (i >= uCount) break;
+      vec4 r = uRects[i];
+      if (all(greaterThanEqual(vUv, r.xy)) && all(lessThanEqual(vUv, r.zw))) uSize = uSizes[i];
+    }
+    if (uSize == 0.0 || uAlpha <= 0.0) { gl_FragColor = vec4(video, 1.0); return; }
 
-    // 1. Chair : épaisse au centre (grand flou), nette au bord (petit flou)
-    float thick = blurred(tFlesh, vUv, uSize * 0.035, 0.5);
-    float edge = blurred(tFlesh, vUv, 2.0, 0.5);
-    float d = 0.22 * thick * edge + 0.045 * edge;
+    // 1. Chair (désactivée par défaut) : épaisse au centre, nette au bord
+    float d = 0.0;
+    if (uFlesh > 0.0) {
+      float thick = blurred(tFlesh, vUv, uSize * 0.035, 0.5);
+      float edge = blurred(tFlesh, vUv, 2.0, 0.5);
+      d += uFlesh * (0.22 * thick * edge + 0.045 * edge);
+    }
 
     // 2. Os 2D, 3. crâne 3D (somme des épaisseurs, adoucie pour ne pas saturer)
     float bones = texture2D(tBones, vUv).r;
@@ -58,10 +72,15 @@ const COMPOSITE = /* glsl */ `
     d += 0.22 * halo;
     vec2 g = floor(gl_FragCoord.xy) + floor(uTime * 24.0) * vec2(17.0, 31.0);
     float n = (hash(g) + hash(g + 7.1) + hash(g + 3.7) - 1.5) * 2.0;   // ≈ loi normale
-    d += clamp(5.0 + 2.2 * n, 0.0, 14.0) / 255.0;
+    float grain = clamp(5.0 + 2.2 * n, 0.0, 14.0) / 255.0;
 
-    vec3 xray = texture2D(tLut, vec2((clamp(d, 0.0, 1.0) * 255.0 + 0.5) / 256.0, 0.5)).rgb;
-    gl_FragColor = vec4(mix(video, xray, uAlpha), 1.0);
+    // Fond : la vidéo derrière un voile noir (on la devine). Os : la couleur de la palette,
+    // de plus en plus opaque à mesure que la densité monte.
+    vec3 xray = texture2D(tLut, vec2((clamp(d + grain, 0.0, 1.0) * 255.0 + 0.5) / 256.0, 0.5)).rgb;
+    vec3 veiled = video * (1.0 - uVeil) + grain * 0.6;
+    float bone = smoothstep(0.04, 0.34, d); // seul l os assez dense devient opaque
+    vec3 inside = mix(veiled, xray, bone);
+    gl_FragColor = vec4(mix(video, inside, uAlpha), 1.0);
   }`;
 
 /** Palette : des points [position 0–255, [r, g, b]] → texture 256 × 1. */
@@ -93,8 +112,11 @@ export class XrayGL {
     this.uniforms = {
       tVideo: { value: null }, tFlesh: { value: null }, tBones: { value: null },
       tSkull: { value: null }, tLut: { value: this.luts.bleu },
-      uRect: { value: new THREE.Vector4() }, uRes: { value: new THREE.Vector2() },
-      uAlpha: { value: 0 }, uTime: { value: 0 }, uSize: { value: 1 }, uSkull: { value: 0 },
+      uRects: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
+      uSizes: { value: new Array(8).fill(0) }, uCount: { value: 0 },
+      uRes: { value: new THREE.Vector2() },
+      uAlpha: { value: 0 }, uTime: { value: 0 }, uSkull: { value: 0 },
+      uFlesh: { value: 0 }, uVeil: { value: 0.62 },
     };
     this.quad = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
@@ -183,23 +205,27 @@ export class XrayGL {
     this.fleshTex.needsUpdate = true;
   }
 
-  render({ rect, alpha, palette, skull, time }) {
+  /** rects : liste de cadres [x0, y0, x1, y1] en pixels (8 au plus). */
+  render({ rects, alpha, palette, scene3d, has3d, time, flesh = 0, veil = 0.62 }) {
     const u = this.uniforms;
     const r = this.renderer;
-    if (skull?.visible) {
+    if (has3d) {
       r.setRenderTarget(this.skullRT);
       r.setClearColor(0x000000, 0);
       r.clear();
-      r.render(skull.scene, this.camera);
+      r.render(scene3d, this.camera);
     }
     r.setRenderTarget(null);
-    u.uSkull.value = skull?.visible ? 1 : 0;
-    if (rect) {
-      const [x0, y0, x1, y1] = rect;
-      u.uRect.value.set(x0 / this.W, 1 - y1 / this.H, x1 / this.W, 1 - y0 / this.H);
-      u.uSize.value = Math.max(x1 - x0, y1 - y0);
-    }
-    u.uAlpha.value = rect ? alpha : 0;
+    u.uSkull.value = has3d ? 1 : 0;
+    const list = rects.slice(-8);
+    list.forEach(([x0, y0, x1, y1], i) => {
+      u.uRects.value[i].set(x0 / this.W, 1 - y1 / this.H, x1 / this.W, 1 - y0 / this.H);
+      u.uSizes.value[i] = Math.max(x1 - x0, y1 - y0, 1);
+    });
+    u.uCount.value = list.length;
+    u.uAlpha.value = list.length ? alpha : 0;
+    u.uFlesh.value = flesh;
+    u.uVeil.value = veil;
     u.uTime.value = time;
     u.tLut.value = this.luts[palette] || this.luts.bleu;
     r.render(this.quadScene, this.quadCam);

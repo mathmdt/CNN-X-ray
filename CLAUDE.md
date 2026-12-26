@@ -17,7 +17,7 @@ Webcam en direct : un cadre est dessiné à l'écran ; quand la main ou le corps
 7. `app_gradio.py` — interface Gradio (onglets Webcam et Photo), un pipeline par visiteur. FAIT en local ; à faire : publication sur un Space Hugging Face.
 
 8. `web/` — version navigateur (statique) : three.js + MediaPipe Tasks (mains, visage, corps) + CNN de gestes en ONNX (onnxruntime-web). Cadre tracé à la pince des deux mains (figé au lâcher, déplaçable d'une main), crâne 3D NIH (CC BY) posé sur la tête, rendu radio en shader. EN COURS : à tester à la webcam ; ensuite mains 3D, puis corps 3D, puis Space HF statique.
-   `python -m web.export_assets` (atlas + ONNX), `python -m web.prepare_skull` (crâne allégé depuis `data/models/`). Lancer : `python -m http.server 8765 --directory web`, puis http://127.0.0.1:8765.
+   `python -m web.export_assets` (atlas + ONNX), `python -m web.prepare_skull` (crâne allégé depuis `data/models/`), `python -m web.prepare_hand` (27 os de la main reconnus et allégés). Modèles NIH d'origine dans `data/models/` (non versionné) : crâne 3DPX-020591, main 3DPX-016815, squelette entier 3DPX-016838 (pas encore utilisé). Lancer : `python -m http.server 8765 --directory web`, puis http://127.0.0.1:8765.
 
 ## Conventions
 - Lancer : `python app.py` (option `--camera N` ; `--list` pour lister ; sur ce Mac la caméra 0 peut être l iPhone via Continuity Camera), quitter avec `q`. Touches : `f` plein écran, `p` palette, `d` debug (points et FPS).

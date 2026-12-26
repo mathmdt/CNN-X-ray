@@ -17,6 +17,7 @@ import {
 import { PinchFrame } from "./frame.js";
 import { GestureCNN } from "./gestures.js";
 import { drawHandFlesh, Skeleton2D } from "./skeleton2d.js";
+import { Hands3D } from "./hand3d.js";
 import { Skull3D } from "./skull.js";
 import { XrayGL } from "./xray-gl.js";
 
@@ -25,7 +26,14 @@ const MODELS = "https://storage.googleapis.com/mediapipe-models/";
 const PALETTE_NAMES = { bleu: "Bleu", film: "Film", ambre: "Ambre", neon: "Néon" };
 
 const $ = (id) => document.getElementById(id);
-const status = (t) => ($("status").textContent = t);
+// Pas de texte à l'écran : l'anneau autour de la lentille montre la progression,
+// et le message reste lisible pour les lecteurs d'écran et en infobulle.
+const status = (t, progress) => {
+  $("status").textContent = t;
+  $("go").title = t;
+  $("go").setAttribute("aria-label", t);
+  if (progress !== undefined) $("go").style.setProperty("--p", progress);
+};
 
 const state = {
   palette: localStorage.getItem("palette") || "bleu",
@@ -37,6 +45,8 @@ const state = {
   gesture: null,
   gestureTime: 0,
   quietUntil: 0,
+  flesh: false, // squelette seul (true : silhouette de chair, comme la version Python)
+  veil: 0.62,   // voile noir du cadre : on devine la vidéo derrière
 };
 
 // ---------- Chargement ----------
@@ -71,9 +81,11 @@ async function createTask(Task, vision, options) {
 
 async function loadAll() {
   const meta = await fetch("assets/atlas.json").then((r) => r.json());
-  status("Chargement des os et du crâne…");
+  status("Chargement des os et du crâne…", 0.15);
   const [sprites, skull] = await Promise.all([loadSprites(meta), Skull3D.load()]);
-  status("Chargement de la détection (MediaPipe)…");
+  const hands3d = await Hands3D.load(skull.materials);
+  skull.scene.add(hands3d.scene); // crâne et mains 3D dans la même scène radio
+  status("Chargement de la détection (MediaPipe)…", 0.35);
   const vision = await FilesetResolver.forVisionTasks(MP);
   const [hands, face, pose] = await Promise.all([
     createTask(HandLandmarker, vision, {
@@ -94,14 +106,14 @@ async function loadAll() {
       outputSegmentationMasks: true,
     }),
   ]);
-  status("Chargement de ton CNN de gestes…");
+  status("Chargement de ton CNN de gestes…", 0.75);
   let cnn = null;
   try {
     cnn = await GestureCNN.load();
   } catch (err) {
     console.warn("CNN de gestes indisponible :", err);
   }
-  return { meta, sprites, skull, hands, face, pose, cnn };
+  return { meta, sprites, skull, hands3d, hands, face, pose, cnn };
 }
 
 // ---------- Interface ----------
@@ -112,10 +124,12 @@ function buildToolbar(meta) {
     const stops = meta.palettes[name];
     const [r, g, b] = stops[Math.floor(stops.length * 0.6)][1];
     const btn = document.createElement("button");
-    btn.className = "chip";
+    btn.className = "icon";
     btn.role = "radio";
     btn.dataset.palette = name;
-    btn.innerHTML = `<span class="swatch" style="background:rgb(${r},${g},${b})"></span>${PALETTE_NAMES[name] || name}`;
+    btn.title = `Palette ${PALETTE_NAMES[name] || name} (p)`;
+    btn.setAttribute("aria-label", `Palette ${PALETTE_NAMES[name] || name}`);
+    btn.innerHTML = `<span class="swatch" style="background:radial-gradient(circle at 35% 30%, rgb(${Math.min(r + 70, 255)},${Math.min(g + 70, 255)},${Math.min(b + 70, 255)}), rgb(${r},${g},${b}) 60%)"></span>`;
     btn.onclick = () => setPalette(name);
     box.append(btn);
   }
@@ -137,7 +151,7 @@ function buildToolbar(meta) {
     if (e.key === "f") $("full").click();
     else if (e.key === "p") nextPalette();
     else if (e.key === "d") $("debug").click();
-    else if (e.key === "Escape" || e.key === "Backspace") $("clear").click();
+    else if (e.key === "Escape" || e.key === "Backspace") app.frame.removeLast(); // le cadre de devant
   });
 }
 
@@ -158,7 +172,8 @@ const app = {};
 
 async function start() {
   $("go").disabled = true;
-  $("go").textContent = "Ouverture de la caméra…";
+  $("go").classList.remove("error");
+  status("Ouverture de la caméra…");
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
@@ -167,7 +182,7 @@ async function start() {
     });
   } catch (err) {
     $("go").disabled = false;
-    $("go").textContent = "Réessayer";
+    $("go").classList.add("error");
     status(err.name === "NotAllowedError"
       ? "Caméra refusée : autorise-la dans la barre d'adresse, puis réessaie."
       : `Caméra indisponible (${err.name}).`);
@@ -202,6 +217,26 @@ async function start() {
   app.times = {};
   app.errors = 0;
 
+  // La souris (ou un doigt sur écran tactile) peut aussi tracer, déplacer, redimensionner
+  const gl = $("gl");
+  const toPx = (e) => {
+    const r = gl.getBoundingClientRect();
+    return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H];
+  };
+  gl.addEventListener("pointerdown", (e) => {
+    gl.setPointerCapture(e.pointerId);
+    app.frame.pointerDown(toPx(e));
+  });
+  gl.addEventListener("pointermove", (e) => {
+    app.frame.pointerMove(toPx(e));
+    const h = app.frame.hover?.kind;
+    gl.style.cursor = app.frame.grab?.mouse ? (h === "move" ? "grabbing" : gl.style.cursor)
+      : h === "move" ? "grab" : h === "corner" || h === "edge" ? cursorFor(app.frame.hover) : "crosshair";
+  });
+  gl.addEventListener("pointerup", () => app.frame.pointerUp());
+  gl.addEventListener("dblclick", (e) => app.frame.removeAt(toPx(e))); // double-clic : supprimer
+  gl.addEventListener("pointercancel", () => app.frame.pointerUp());
+
   $("start").hidden = true;
   document.body.classList.add("live");
   $("toolbar").hidden = false;
@@ -215,6 +250,11 @@ async function start() {
     video.requestVideoFrameCallback ? video.requestVideoFrameCallback(loop) : requestAnimationFrame(loop);
   };
   loop();
+}
+
+function cursorFor(g) {
+  if (g.kind === "edge") return g.ix !== null ? "ew-resize" : "ns-resize";
+  return (g.ix === 0) === (g.iy === 1) ? "nwse-resize" : "nesw-resize";
 }
 
 function timed(name, fn) {
@@ -243,7 +283,7 @@ function tick() {
   if (app.frameNo++ % 2 === 0) timed("corps", () => detectBody(ts));
 
   // 2. Cadre à la pince, gestes
-  app.frame.update(hands);
+  app.frame.update(hands, t);
   if (app.frame.busy) state.quietUntil = now + 600; // pas de geste pendant qu'on trace
   if (state.gestures && app.cnn && hands.length && now > state.quietUntil) {
     app.cnn.update(video, hands[0].points);
@@ -257,22 +297,27 @@ function tick() {
 
   // 3. Crâne 3D, os 2D, chair
   app.skull.update(face, W, H, t);
-  const rect = state.full ? [0, 0, W, H] : app.frame.rect;
+  app.skull.group.visible = app.skull.visible;
+  app.hands3d.update(handRes.landmarks.map((lm, i) => ({ key: hands[i].key, lm })), W, H, t);
+  const rects = state.full ? [[0, 0, W, H]] : app.frame.rects;
   const skull = app.skull.visible ? app.skull : null;
   const P = hands.map((h) => h.points);
   timed("rendu", () => {
     const { draws } = app.skeleton.build(P, app.body, {
       skull3d: !!skull,
       skull3dBase: skull ? skull.basePx(H) : null,
+      hands3d: true,
     });
     gl.drawBones(draws, app.sprites);
-    gl.drawFlesh(app.mask, (ctx, k) => {
-      for (const p of P) drawHandFlesh(ctx, p, !app.body, k);
-    });
-    gl.render({ rect, alpha: state.alpha, palette: state.palette, skull, time: t });
+    if (state.flesh) {
+      gl.drawFlesh(app.mask, (ctx, k) => {
+        for (const p of P) drawHandFlesh(ctx, p, !app.body, k);
+      });
+    }
+    gl.render({ rects, flesh: state.flesh ? 1 : 0, veil: state.veil, alpha: state.alpha, palette: state.palette, scene3d: app.skull.scene, has3d: !!skull || app.hands3d.count > 0, time: t });
   });
 
-  drawHud(hands, rect);
+  drawHud(hands, rects);
 }
 
 function detectBody(ts) {
@@ -325,7 +370,7 @@ function react(now) {
 
 const GESTURE_LABEL = { peace: "✌️ palette suivante", fist: "✊ effet coupé", palm: "🖐 effet allumé", like: "👍", no_gesture: "" };
 
-function drawHud(hands, rect) {
+function drawHud(hands, rects) {
   const ctx = app.hud;
   const { W, H } = app;
   const u = Math.max(W, H) / 1280; // unité : 1 px pour une image de 1280 px de large
@@ -334,38 +379,24 @@ function drawHud(hands, rect) {
   ctx.textBaseline = "top";
 
   const fr = app.frame;
-  if (rect && !state.full) {
-    const [x0, y0, x1, y1] = rect;
-    const drawing = fr.state === "drawing";
-    const moving = fr.state === "moving";
-    ctx.strokeStyle = `rgba(235, 242, 255, ${drawing ? 0.95 : 0.75})`;
-    ctx.lineWidth = 1.2 * u;
-    ctx.setLineDash([7 * u, 6 * u]);
-    ctx.lineDashOffset = -performance.now() / 60;
-    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
-    ctx.setLineDash([]);
-    // coins en équerre
-    const c = Math.min(22 * u, (x1 - x0) / 3, (y1 - y0) / 3);
-    ctx.lineWidth = 2.4 * u;
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
-    ctx.beginPath();
-    for (const [x, y, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) {
-      ctx.moveTo(x, y + sy * c);
-      ctx.lineTo(x, y);
-      ctx.lineTo(x + sx * c, y);
-    }
-    ctx.stroke();
-    // étiquette
-    ctx.fillStyle = "rgba(235, 242, 255, 0.9)";
-    const label = drawing ? "TRACÉ" : moving ? "DÉPLACEMENT" : "X-RAY";
-    ctx.fillText(`${label}  ${Math.round(x1 - x0)}×${Math.round(y1 - y0)}`, x0 + 2 * u, y1 + 8 * u);
-    // pose de la tête, à côté du cadre
-    if (app.skull.visible) {
+  if (!state.full) {
+    const head = app.skull.visible ? app.skull.centerPx(H) : null;
+    let angleRect = null;
+    rects.forEach((rect, i) => {
+      const front = i === rects.length - 1;
+      drawFrame(ctx, rect, u, front, front && fr.leaving);
+      if (fr.hover && fr.hover.index === i) drawHandle(ctx, fr.hover, rect, u, !!fr.grab);
+      if (head && head[0] > rect[0] && head[0] < rect[2] && head[1] > rect[1] && head[1] < rect[3]) angleRect = rect;
+    });
+    // pose de la tête, à côté du cadre où elle se trouve
+    if (angleRect) {
+      const [x0, y0, x1] = angleRect;
       const a = app.skull.angles();
       const lines = [`YAW   ${fmt(a.yaw)}°`, `PITCH ${fmt(a.pitch)}°`, `ROLL  ${fmt(a.roll)}°`, `ÉCH.  ${(app.skull.scale / u).toFixed(1)} px/cm`];
       const right = x1 + 12 * u + 120 * u < W;
+      ctx.fillStyle = "rgba(235, 242, 255, 0.9)";
       ctx.textAlign = right ? "left" : "right";
-      lines.forEach((l, i) => ctx.fillText(l, right ? x1 + 12 * u : x0 - 12 * u, y0 + 2 * u + i * 15 * u));
+      lines.forEach((l, k) => ctx.fillText(l, right ? x1 + 12 * u : x0 - 12 * u, y0 + 2 * u + k * 15 * u));
       ctx.textAlign = "left";
     }
   }
@@ -414,12 +445,94 @@ function drawHud(hands, rect) {
     lines.forEach((l, i) => ctx.fillText(l, 14 * u, H - 74 * u + i * 15 * u));
   }
 
-  $("hint").hidden = !!rect || state.full;
+  $("hint").hidden = rects.length > 0 || state.full;
+}
+
+/** Un cadre : pointillés, coins en équerre, étiquette. Celui de devant est plus marqué. */
+function drawFrame(ctx, [x0, y0, x1, y1], u, front, leaving) {
+  const fr = app.frame;
+  const drawing = front && fr.state === "drawing";
+  const ink = leaving ? "255, 130, 120" : "235, 242, 255";
+  ctx.strokeStyle = `rgba(${ink}, ${drawing ? 0.95 : front ? 0.75 : 0.45})`;
+  ctx.lineWidth = 1.2 * u;
+  ctx.setLineDash([7 * u, 6 * u]);
+  ctx.lineDashOffset = front ? -performance.now() / 60 : 0;
+  ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  ctx.setLineDash([]);
+  const c = Math.min(22 * u, (x1 - x0) / 3, (y1 - y0) / 3);
+  ctx.lineWidth = (front ? 2.4 : 1.8) * u;
+  ctx.strokeStyle = `rgba(${leaving ? ink : "255, 255, 255"}, ${front ? 0.95 : 0.6})`;
+  ctx.beginPath();
+  for (const [x, y, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) {
+    ctx.moveTo(x, y + sy * c);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x + sx * c, y);
+  }
+  ctx.stroke();
+  if (!front) return;
+  ctx.fillStyle = `rgba(${ink}, 0.9)`;
+  const label = leaving ? "SUPPRIMER" : { drawing: "TRACÉ", moving: "DÉPLACEMENT", resizing: "TAILLE" }[fr.state] || "X-RAY";
+  const n = fr.rects.length > 1 ? `${fr.rects.length}×  ` : "";
+  ctx.fillText(`${label}  ${n}${Math.round(x1 - x0)}×${Math.round(y1 - y0)}`, x0 + 2 * u, y1 + 8 * u);
+}
+
+/** Montre ce que la main (ou la souris) saisit ou saisirait : coin, bord ou tout le cadre. */
+function drawHandle(ctx, g, [x0, y0, x1, y1], u, held) {
+  if (!g) return;
+  ctx.save();
+  ctx.strokeStyle = held ? "rgba(255, 255, 255, 1)" : "rgba(255, 255, 255, 0.7)";
+  ctx.shadowColor = "rgba(200, 215, 240, 0.9)";
+  ctx.shadowBlur = (held ? 14 : 8) * u;
+  ctx.lineWidth = (held ? 4 : 3) * u;
+  ctx.lineCap = "round";
+  const X = [x0, null, x1];
+  const Y = [null, y0, null, y1];
+  ctx.beginPath();
+  if (g.kind === "corner") {
+    const x = X[g.ix], y = Y[g.iy];
+    const c = Math.min(34 * u, (x1 - x0) / 2.5, (y1 - y0) / 2.5);
+    const sx = g.ix === 0 ? 1 : -1, sy = g.iy === 1 ? 1 : -1;
+    ctx.moveTo(x, y + sy * c);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x + sx * c, y);
+  } else if (g.kind === "edge") {
+    if (g.ix !== null) {
+      const x = X[g.ix], m = (y0 + y1) / 2, h = Math.min(60 * u, (y1 - y0) / 3);
+      ctx.moveTo(x, m - h);
+      ctx.lineTo(x, m + h);
+    } else {
+      const y = Y[g.iy], m = (x0 + x1) / 2, w = Math.min(60 * u, (x1 - x0) / 3);
+      ctx.moveTo(m - w, y);
+      ctx.lineTo(m + w, y);
+    }
+  } else if (g.kind === "move") {
+    // une croix de déplacement au centre
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, a = 10 * u;
+    ctx.moveTo(cx - a, cy); ctx.lineTo(cx + a, cy);
+    ctx.moveTo(cx, cy - a); ctx.lineTo(cx, cy + a);
+  }
+  // liseré sombre dessous, trait blanc lumineux dessus : visible sur la vidéo comme sur la radio
+  const w = ctx.lineWidth;
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
+  ctx.lineWidth = w + 3 * u;
+  ctx.stroke();
+  ctx.strokeStyle = held ? "rgba(255, 255, 255, 1)" : "rgba(255, 255, 255, 0.8)";
+  ctx.shadowBlur = (held ? 16 : 9) * u;
+  ctx.lineWidth = w;
+  ctx.stroke();
+  ctx.restore();
 }
 
 const fmt = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(0).padStart(2, "0");
 
 // ---------- Démarrage ----------
+
+$("info").onclick = () => {
+  const open = $("credits").hidden;
+  $("credits").hidden = !open;
+  $("info").setAttribute("aria-expanded", open);
+};
 
 (async () => {
   try {
@@ -428,13 +541,13 @@ const fmt = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(0).padStart(2, "
     app.gl = new XrayGL($("gl"), loaded.meta.palettes);
     app.skeleton = new Skeleton2D(loaded.meta);
     buildToolbar(loaded.meta);
-    status(loaded.cnn ? "Prêt." : "Prêt (sans le CNN de gestes).");
+    status(loaded.cnn ? "Activer la caméra" : "Activer la caméra (sans le CNN de gestes)", 1);
     $("go").disabled = false;
-    $("go").textContent = "Activer la caméra";
     $("go").onclick = start;
     window.__xray = { app, state }; // pour les tests
   } catch (err) {
     console.error(err);
+    $("go").classList.add("error");
     status(`Erreur de chargement : ${err.message}`);
   }
 })();
