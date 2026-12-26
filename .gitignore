@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Projet CNN-X-ray : données et modèles (lourds, régénérables)
+/data/
+/models/
+.DS_Store
