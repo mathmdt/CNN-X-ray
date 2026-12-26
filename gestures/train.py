@@ -90,7 +90,7 @@ def confusion(model, loader, dev, n):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--head-epochs", type=int, default=3)
-    ap.add_argument("--full-epochs", type=int, default=5)
+    ap.add_argument("--full-epochs", type=int, default=15)
     ap.add_argument("--batch", type=int, default=32)
     args = ap.parse_args()
 
