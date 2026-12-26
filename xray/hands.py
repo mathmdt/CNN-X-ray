@@ -38,8 +38,8 @@ BONES = [(f[i], f[i + 1]) for f in FINGERS for i in range(len(f) - 1)]
 PALM = [(5, 9), (9, 13), (13, 17)]  # ligne des articulations
 
 
-def ensure_model(path: Path = MODEL_PATH) -> Path:
-    """Télécharge le modèle (≈ 7,5 Mo) la première fois."""
+def ensure_model(path: Path = MODEL_PATH, url: str = MODEL_URL) -> Path:
+    """Télécharge un modèle MediaPipe (moins de 10 Mo) la première fois."""
     if path.exists() and path.stat().st_size > 1_000_000:
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -50,7 +50,7 @@ def ensure_model(path: Path = MODEL_PATH) -> Path:
     import certifi
     ctx = ssl.create_default_context(cafile=certifi.where())
     tmp = path.with_suffix(".part")
-    with urllib.request.urlopen(MODEL_URL, context=ctx) as r, open(tmp, "wb") as f:
+    with urllib.request.urlopen(url, context=ctx) as r, open(tmp, "wb") as f:
         f.write(r.read())
     tmp.replace(path)  # on ne garde le fichier que s'il est complet
     return path
