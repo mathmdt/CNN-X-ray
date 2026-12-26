@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CNN-X-ray</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="stage">
+    <canvas id="gl"></canvas>
+    <canvas id="hud"></canvas>
+    <p id="hint" hidden>Pince pouce + index avec tes <b>deux mains</b> et écarte-les pour tracer ton cadre</p>
+  </main>
+
+  <header id="brand">
+    <h1>CNN-X-ray</h1>
+    <p>Radiographie en direct · tout se passe dans ton navigateur</p>
+  </header>
+
+  <nav id="toolbar" aria-label="Réglages" hidden>
+    <div class="group" role="radiogroup" aria-label="Palette" id="palettes"></div>
+    <span class="sep"></span>
+    <button class="chip" id="full" aria-pressed="false" title="L'effet sur toute l'image">Tout l'écran</button>
+    <button class="chip" id="clear" title="Supprimer le cadre">Effacer le cadre</button>
+    <span class="sep"></span>
+    <button class="chip" id="gestures" aria-pressed="true" title="✌️ palette · ✊ coupe · 🖐 rallume">Gestes</button>
+    <button class="chip" id="debug" aria-pressed="false" title="Points de la main et mesures">Mesures</button>
+    <button class="icon" id="fs" title="Plein écran" aria-label="Plein écran">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+  </nav>
+
+  <section id="start">
+    <div class="card">
+      <h2>Passe aux rayons X</h2>
+      <p>Trace un cadre avec tes deux mains : tout ce qui passe dedans s'affiche en radiographie.</p>
+      <button id="go" disabled>Chargement…</button>
+      <p class="small" id="status">Chargement des modèles…</p>
+      <p class="small">Aucune image ne quitte ton appareil : la détection et ton CNN de gestes tournent ici, dans le navigateur.</p>
+    </div>
+  </section>
+
+  <footer id="credits">
+    Crâne : <a href="https://3d.nih.gov/entries/3DPX-020591" target="_blank" rel="noopener">Visible Human Male, NIH 3D</a>
+    (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY</a>), allégé ·
+    Gestes : CNN entraîné sur <a href="https://github.com/hukenovs/hagrid" target="_blank" rel="noopener">HaGRID</a> ·
+    Détection : MediaPipe · Le squelette est une illustration, pas une vraie radio.
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

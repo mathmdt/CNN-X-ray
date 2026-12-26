@@ -226,3 +226,6 @@ __marimo__/
 /data/
 /models/
 .DS_Store
+
+# photos de test (HaGRID) pour la version web
+/web/_test/

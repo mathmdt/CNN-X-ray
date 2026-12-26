@@ -1,0 +1,114 @@
+{
+ "nasion": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "menton": [
+  0.0,
+  -12.396,
+  -1.611
+ ],
+ "zygionR": [
+  5.694,
+  -2.507,
+  -3.824
+ ],
+ "zygionL": [
+  -5.694,
+  -2.507,
+  -3.824
+ ],
+ "base": [
+  0.0,
+  -5.608,
+  -7.366
+ ],
+ "min": [
+  -6.2,
+  -12.396,
+  -17.13
+ ],
+ "max": [
+  6.2,
+  7.729,
+  1.383
+ ],
+ "bones": [
+  {
+   "name": "Pareital bone",
+   "start": 0,
+   "count": 5514
+  },
+  {
+   "name": "Lacrimal bone",
+   "start": 5514,
+   "count": 984
+  },
+  {
+   "name": "Nasal bone",
+   "start": 6498,
+   "count": 612
+  },
+  {
+   "name": "Zygomatic bone",
+   "start": 7110,
+   "count": 2640
+  },
+  {
+   "name": "Frontal bone",
+   "start": 9750,
+   "count": 2484
+  },
+  {
+   "name": "Mandible",
+   "start": 12234,
+   "count": 5736
+  },
+  {
+   "name": "Palatine bone",
+   "start": 17970,
+   "count": 9996
+  },
+  {
+   "name": "Ethmoid bone",
+   "start": 27966,
+   "count": 4941
+  },
+  {
+   "name": "Occipital bone",
+   "start": 32907,
+   "count": 5952
+  },
+  {
+   "name": "Sphenoid bone",
+   "start": 38859,
+   "count": 19911
+  },
+  {
+   "name": "Temporal bone",
+   "start": 58770,
+   "count": 6726
+  },
+  {
+   "name": "Vomer",
+   "start": 65496,
+   "count": 2598
+  },
+  {
+   "name": "Maxilla",
+   "start": 68094,
+   "count": 13758
+  },
+  {
+   "name": "Lower teeth",
+   "start": 81852,
+   "count": 6864
+  },
+  {
+   "name": "Upper teeth",
+   "start": 88716,
+   "count": 7776
+  }
+ ]
+}

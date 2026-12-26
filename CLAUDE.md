@@ -16,6 +16,9 @@ Webcam en direct : un cadre est dessiné à l'écran ; quand la main ou le corps
 6. `xray/pipeline.py` — `XrayPipeline` : moteur commun (détection, geste, rendu) utilisé par `app.py` et `app_gradio.py`. FAIT.
 7. `app_gradio.py` — interface Gradio (onglets Webcam et Photo), un pipeline par visiteur. FAIT en local ; à faire : publication sur un Space Hugging Face.
 
+8. `web/` — version navigateur (statique) : three.js + MediaPipe Tasks (mains, visage, corps) + CNN de gestes en ONNX (onnxruntime-web). Cadre tracé à la pince des deux mains (figé au lâcher, déplaçable d'une main), crâne 3D NIH (CC BY) posé sur la tête, rendu radio en shader. EN COURS : à tester à la webcam ; ensuite mains 3D, puis corps 3D, puis Space HF statique.
+   `python -m web.export_assets` (atlas + ONNX), `python -m web.prepare_skull` (crâne allégé depuis `data/models/`). Lancer : `python -m http.server 8765 --directory web`, puis http://127.0.0.1:8765.
+
 ## Conventions
 - Lancer : `python app.py` (option `--camera N` ; `--list` pour lister ; sur ce Mac la caméra 0 peut être l iPhone via Continuity Camera), quitter avec `q`. Touches : `f` plein écran, `p` palette, `d` debug (points et FPS).
 - Interface web : `python app_gradio.py`, puis http://127.0.0.1:7860.

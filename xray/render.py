@@ -9,6 +9,8 @@ Puis une palette (dégradé de 256 couleurs) transforme densité → couleur, et
 mélange avec l'image normale selon `alpha` (le fondu du cadre).
 """
 
+from functools import lru_cache
+
 import cv2
 import numpy as np
 
@@ -59,9 +61,14 @@ def _blur(img, sigma):
     return cv2.resize(small, (w, h), interpolation=cv2.INTER_LINEAR)
 
 
+@lru_cache(maxsize=1)
+def get_atlas():
+    return build_atlas()
+
+
 class XrayRenderer:
     def __init__(self):
-        self.atlas = build_atlas()
+        self.atlas = get_atlas()
         rng = np.random.default_rng(1)
         g = cv2.GaussianBlur(rng.normal(0, 1, (1200, 2000)).astype(np.float32), (0, 0), 0.8)
         self.grain = np.clip(g / g.std() * 2.2 + 5, 0, 14).astype(np.uint8)
