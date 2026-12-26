@@ -17,20 +17,11 @@ Touches : q = quitter · f = cadre / plein écran · p = palette suivante
 
 import argparse
 import time
-from concurrent.futures import ThreadPoolExecutor
 
 import cv2
 
-from xray.body import BodyTracker
 from xray.capture import Camera, list_cameras
-from xray.frame_zone import XrayZone
-from xray.hands import HandTracker, draw_landmarks
-from xray.render import PALETTES, XrayRenderer
-
-try:
-    from gestures.predict import GestureClassifier
-except ImportError:  # torch/timm pas encore installés
-    GestureClassifier = None
+from xray.pipeline import XrayPipeline
 
 WINDOW = "CNN-X-ray"
 TEXT_COLOR = (230, 230, 230)
@@ -49,21 +40,9 @@ def main():
     cam = Camera(index=args.camera, width=1280, height=720)
     print(f"Caméra {args.camera} ouverte en {cam.width}×{cam.height}. q = quitter, f = plein écran, p = palette, d = debug.")
 
-    tracker = HandTracker(num_hands=2)
-    body_tracker = BodyTracker()
-    renderer = XrayRenderer()
-    # Main et corps sont détectés EN MÊME TEMPS, chacun dans son thread :
-    # on attend le plus lent des deux au lieu de la somme.
-    pool = ThreadPoolExecutor(max_workers=2)
-    zone = XrayZone(cam.width, cam.height)
-    show_points = False
-
-    classifier = None
-    if GestureClassifier and GestureClassifier.available():
-        classifier = GestureClassifier()
-        print(f"CNN de gestes chargé : {classifier.classes}")
-    palettes = list(PALETTES)
-    palette_i, last_gesture, xray_on = 0, None, True
+    pipe = XrayPipeline()  # étapes 2 à 6 : voir xray/pipeline.py
+    if pipe.classifier:
+        print(f"CNN de gestes chargé : {pipe.classifier.classes}")
     fps, last = 0.0, time.perf_counter()
 
     try:
@@ -73,36 +52,13 @@ def main():
                 print("Plus d'image reçue de la caméra.")
                 break
 
-            body_job = pool.submit(body_tracker.detect, frame)  # étape 6
-            hands = tracker.detect(frame)               # étape 2
-            body = body_job.result()
-            alpha = zone.update(hands, body)            # étape 3
-
-            gesture = None
-            if classifier:                              # étape 5
-                gesture, conf = classifier.update(frame, hands)
-                if gesture != last_gesture:             # on réagit au CHANGEMENT de geste
-                    if gesture == "peace":
-                        palette_i = (palette_i + 1) % len(palettes)
-                    elif gesture == "fist":
-                        xray_on = False
-                    elif gesture == "palm":
-                        xray_on = True
-                    last_gesture = gesture
-
-            if xray_on:                                 # étape 4
-                renderer.apply(frame, hands, body, zone.rect, alpha, palettes[palette_i])
-            zone.draw(frame)
-
-            if show_points:
-                for hand in hands:
-                    draw_landmarks(frame, hand)
+            pipe.process(frame)
 
             now = time.perf_counter()
             fps = 0.9 * fps + 0.1 * (1.0 / max(now - last, 1e-6))
             last = now
-            if show_points:
-                text = f"{fps:4.1f} FPS" + (f"   {gesture} {conf:.0%}" if gesture else "")
+            if pipe.show_points:
+                text = f"{fps:4.1f} FPS" + (f"   {pipe.gesture} {pipe.conf:.0%}" if pipe.gesture else "")
                 cv2.putText(frame, text, (20, 34),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.6, TEXT_COLOR, 1, cv2.LINE_AA)
 
@@ -111,15 +67,13 @@ def main():
             if key == ord("q"):
                 break
             if key == ord("f"):
-                zone.toggle_full()
+                pipe.full = not pipe.full
             if key == ord("p"):
-                palette_i = (palette_i + 1) % len(palettes)
+                pipe.next_palette()
             if key == ord("d"):
-                show_points = not show_points
+                pipe.show_points = not pipe.show_points
     finally:
-        pool.shutdown()
-        tracker.close()
-        body_tracker.close()
+        pipe.close()
         cam.release()
         cv2.destroyAllWindows()
 

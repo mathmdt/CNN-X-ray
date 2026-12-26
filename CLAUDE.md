@@ -13,10 +13,12 @@ Webcam en direct : un cadre est dessiné à l'écran ; quand la main ou le corps
    `xray/bones.py` — atlas d'os dessinés une fois au démarrage (en mm, bords plus denses que le centre). FAIT.
    `xray/render.py` — `XrayRenderer` : chair + os additionnés dans une image de densité, halo, grain, puis palette (bleu, film, ambre, neon). FAIT, à valider à la webcam.
 5. `gestures/` — CNN de gestes perso : HaGRID (Hugging Face datasets) + timm (MobileNetV3/ResNet-18), fine-tuning, inférence une frame sur 4. FAIT (prepare_data.py, train.py, predict.py), 94,7 % en validation avec 15 epochs. Gestes : peace = palette suivante, fist = coupe l effet, palm = effet normal.
-6. `app_gradio.py` — interface Gradio, publication sur un Space Hugging Face.
+6. `xray/pipeline.py` — `XrayPipeline` : moteur commun (détection, geste, rendu) utilisé par `app.py` et `app_gradio.py`. FAIT.
+7. `app_gradio.py` — interface Gradio (onglets Webcam et Photo), un pipeline par visiteur. FAIT en local ; à faire : publication sur un Space Hugging Face.
 
 ## Conventions
 - Lancer : `python app.py` (option `--camera N` ; `--list` pour lister ; sur ce Mac la caméra 0 peut être l iPhone via Continuity Camera), quitter avec `q`. Touches : `f` plein écran, `p` palette, `d` debug (points et FPS).
+- Interface web : `python app_gradio.py`, puis http://127.0.0.1:7860.
 - Venv local `.venv`, dépendances dans `requirements.txt`.
 - Repo GitHub : github.com/mathmdt/CNN-X-ray (privé).
 - Avancer étape par étape ; Mathilde teste chaque étape à la webcam avant la suivante.
